@@ -9,6 +9,10 @@ permissions:
   contents: read
 jobs:
   chromium:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -23,27 +27,30 @@ jobs:
           mkdir -p "$RUNNER_TEMP/network-qa"
           cp tests/product-visual-qa.mjs "$RUNNER_TEMP/network-qa/run.mjs"
           npm install --prefix "$RUNNER_TEMP/network-qa" --no-save --package-lock=false playwright@1.56.1 @axe-core/playwright@4.10.2
-          "$RUNNER_TEMP/network-qa/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/network-qa/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
       - name: Serve product
         run: python3 -m http.server 8765 --directory docs > /tmp/network-site.log 2>&1 &
       - name: Seven-width synthetic and local-file privacy QA
         env:
+          QA_ENGINE: ${{ matrix.engine }}
           QA_OUTPUT: ${{ runner.temp }}/network-evidence
         run: node "$RUNNER_TEMP/network-qa/run.mjs"
       - name: Verify exact production release and repeat browser QA
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         env:
+          QA_ENGINE: ${{ matrix.engine }}
           QA_OUTPUT: ${{ runner.temp }}/network-evidence/production
-          PRODUCT_URL: https://alirezabelal.github.io/linkedin-network-analyzer/
+          PAGES_REPOSITORY: ${{ github.repository }}
         run: |
+          IFS=/ read -r owner repo <<< "$PAGES_REPOSITORY"
+          export PRODUCT_URL="https://${owner,,}.github.io/$repo/"
           node --input-type=module <<'JS'
           import {readFile} from 'node:fs/promises';
-          const paths=['index.html','app.js','style.css','favicon.svg','atlas.svg'];
-          const expected=await Promise.all(paths.map(p=>readFile('docs/'+p,'utf8')));
-          const norm=s=>s.replace(/\r\n/g,'\n').replace(/^\uFEFF/,'');
+          const paths=['index.html','method.html','cli.html','about.html','app.js','workspace.js','copy.js','style.css','favicon.svg','Vazirmatn.woff2','OFL.txt'];
+          const expected=await Promise.all(paths.map(p=>readFile('docs/'+p)));
           let ready=false;
           for(let i=0;i<120;i++){
-            try{const actual=await Promise.all(paths.map(async p=>{const r=await fetch(process.env.PRODUCT_URL+p+'?qa='+Date.now());if(!r.ok)throw Error('HTTP '+r.status);return r.text();}));if(actual.every((s,j)=>norm(s)===norm(expected[j]))){ready=true;break;}}catch{}
+            try{const actual=await Promise.all(paths.map(async p=>{const r=await fetch(process.env.PRODUCT_URL+p+'?qa='+Date.now());if(!r.ok)throw Error('HTTP '+r.status);return Buffer.from(await r.arrayBuffer());}));if(actual.every((s,j)=>s.equals(expected[j]))){ready=true;break;}}catch{}
             await new Promise(r=>setTimeout(r,10000));
           }
           if(!ready)throw Error('Production does not match this release');
@@ -53,7 +60,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: network-atlas-qa-${{ github.run_attempt }}
+          name: network-atlas-qa-${{ matrix.engine }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/network-evidence/
           retention-days: 14
-

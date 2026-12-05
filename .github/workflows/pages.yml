@@ -24,7 +24,15 @@ jobs:
           test -f docs/index.html
           test -f docs/app.js
           test -f docs/style.css
-          grep -q "connect-src 'none'" docs/index.html
+          for page in index method cli about; do
+            test -f "docs/$page.html"
+            grep -q "connect-src 'none'" "docs/$page.html"
+            test "$(grep -o 'aria-current="page"' "docs/$page.html" | wc -l)" -eq 1
+          done
+          test -f docs/workspace.js
+          test -f docs/copy.js
+          test -f docs/Vazirmatn.woff2
+          test -f docs/OFL.txt
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     timeout-minutes: 25
@@ -52,4 +60,3 @@ jobs:
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
           timeout: 1200000
-

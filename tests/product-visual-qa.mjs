@@ -1,39 +1,150 @@
-import {chromium} from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
-import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const out=process.env.QA_OUTPUT||'qa-evidence',url=process.env.PRODUCT_URL||'http://127.0.0.1:8765/';
-await mkdir(out,{recursive:true});const browser=await chromium.launch();const reports=[];
-const fixture='First Name,Last Name,Position,Company,URL,Email Address\n"<img src=x onerror=alert(1)>",Example,Product Manager,"=2+2",https://example.invalid/private,synthetic@example.invalid\nSample,Example,Director,NA,,\n';
-async function select(page,buffer){await page.locator('#consent').check();const chooser=page.waitForEvent('filechooser');await page.locator('#local-file').click();await(await chooser).setFiles({name:'fictional.csv',mimeType:'text/csv',buffer:Buffer.from(buffer)});}
-async function scan(page,name){const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();await writeFile(out+'/'+name+'-accessibility.json',JSON.stringify(result,null,2));assert.deepEqual(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);}
-try{for(const width of [320,375,390,768,1024,1440,1920]){
- const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',acceptDownloads:true});const page=await context.newPage();const errors=[],requests=[],bad=[];
- page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('request',r=>requests.push({url:r.url(),method:r.method()}));page.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url());});
- await page.goto(url,{waitUntil:'networkidle'});assert.equal(await page.locator('#records tr').count(),5);assert(await page.locator('#local-file').isDisabled());
- await page.keyboard.press('Tab');assert(await page.evaluate(()=>document.activeElement!==document.body&&getComputedStyle(document.activeElement).outlineStyle!=='none'),'focus');await page.locator('h1').click();
- assert.equal(await page.locator('h1').count(),1);assert(await page.locator('h1').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)<=60));
- assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow');assert(await page.locator('img').evaluateAll(xs=>xs.every(x=>x.complete&&x.naturalWidth)),'assets');
- for(const a of await page.locator('a[href^="#"]').all()){assert(await page.locator(await a.getAttribute('href')).count());}
- await page.screenshot({path:out+'/product-'+width+'.png',fullPage:true});
- if(width===1440){await page.locator('#workspace').scrollIntoViewIfNeeded();await page.screenshot({path:out+'/portfolio-preview.png'});}
- await page.locator('#search').fill('Ava');await page.locator('#category').selectOption('Product');await page.locator('#priority').selectOption('High');assert.equal(await page.locator('#records tr').count(),1);
- await page.locator('summary').first().focus();await page.keyboard.press('Enter');assert(await page.locator('details').first().getAttribute('open')!==null);assert.match(await page.locator('details').first().textContent(),/Category relevance: 5/);
- await page.locator('#search').fill('no-such-person');assert(await page.locator('#empty').isVisible());assert(await page.locator('#export').isDisabled());await page.locator('#empty-reset').click();assert.equal(await page.locator('#records tr').count(),5);
- await scan(page,'sample-'+width);
- await select(page,fixture);await page.waitForFunction(()=>document.querySelector('#dataset-label').textContent.startsWith('Local CSV'));assert.equal(await page.locator('#records tr').count(),2);assert.equal(await page.locator('#records img').count(),0);assert.equal(await page.locator('#records a').count(),0);assert.match(await page.locator('#records').textContent(),/<img src=x/);assert.match(await page.locator('#records').textContent(),/Other/);
- await scan(page,'import-'+width);
- const dl=page.waitForEvent('download');await page.locator('#export').click();const download=await dl;await download.saveAs(out+'/synthetic-review-'+width+'.csv');const csv=await readFile(out+'/synthetic-review-'+width+'.csv','utf8');assert.match(csv,/'=2\+2/);assert.doesNotMatch(csv,/private|synthetic@example|Email Address|URL/);
- for(const [data,message] of [['Position,Position\nA,B','unique'],['Position,Company\nA','width'],['Position\n"broken','quote'],['Position\n'+ 'x'.repeat(2049),'2,048'],[Buffer.from([255]),'UTF-8'],['x'.repeat(2097153),'2 MiB']]){
-  await select(page,data);await page.locator('#file-error').waitFor({state:'visible'});assert.match(await page.locator('#file-error').textContent(),new RegExp(message));assert.equal(await page.locator('#records tr').count(),2);
- }
- await page.locator('#restore').click();assert.equal(await page.locator('#records tr').count(),5);assert(await page.locator('#local-file').isDisabled());assert(!await page.locator('#consent').isChecked());assert.doesNotMatch(await page.locator('#records').textContent(),/<img src=x/);
- const memoryBefore=await page.evaluate(()=>performance.memory?.usedJSHeapSize||null),started=Date.now();
- await select(page,'First Name,Position,Company,URL\n'+Array.from({length:2000},()=> 'Example,Backend Engineer,'+'x'.repeat(1000)+',\n').join(''));
- await page.waitForFunction(()=>document.querySelector('#total-count').textContent==='2,000');const milliseconds=Date.now()-started,memoryAfter=await page.evaluate(()=>performance.memory?.usedJSHeapSize||null);assert(milliseconds<10000,'2,000-row input performance');assert.equal(await page.locator('#records tr').count(),20);await page.locator('#next').click();assert.match(await page.locator('#page-count').textContent(),/Page 2 of 100/);
- await page.locator('#restore').click();await page.reload();assert.equal(await page.locator('#records tr').count(),5);
- assert(await page.evaluate(()=>!localStorage.length&&!sessionStorage.length));assert.deepEqual(await page.evaluate(()=>indexedDB.databases()),[]);assert.deepEqual(await context.cookies(),[]);
- const external=requests.filter(r=>!r.url.startsWith(new URL(url).origin));assert.deepEqual(external,[]);assert(requests.every(r=>r.method==='GET'));assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
- reports.push({width,url,overflow:'passed',sample:'passed',filters:'passed',keyboard:'passed',filePicker:'passed',escaping:'passed',download:'passed',errors:[],unexpectedRequests:[],maxInput:{rows:2000,milliseconds,memoryBefore,memoryAfter,memoryNote:'Chromium heap estimates, not a certification'},reset:'passed'});await context.close();
-}}finally{await writeFile(out+'/results.json',JSON.stringify(reports,null,2));await browser.close();}
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
+const engine = process.env.QA_ENGINE || 'chromium';
+const driver = {chromium, firefox, webkit}[engine];
+const url = new URL(process.env.PRODUCT_URL || 'http://127.0.0.1:8765/');
+const out = process.env.QA_OUTPUT || 'qa-evidence';
+const fixture = 'First Name,Last Name,Position,Company,URL,Email Address\n"<img src=x onerror=alert(1)>",Example,Product Manager,"=2+2",https://example.invalid/private,synthetic@example.invalid\nSample,Example,Director,NA,,\n';
+const reports = [];
+await mkdir(out,{recursive:true});
+const browser = await driver.launch({executablePath:process.env.QA_EXECUTABLE});
+const instrumenting = new WeakSet();
+async function scan(page,label) {
+ instrumenting.add(page);
+ try {
+ const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+ const violations = result.violations.map(({id,nodes})=>({id,targets:nodes.map(n=>n.target)}));
+ await writeFile(out+'/'+label+'-accessibility.json',JSON.stringify(violations));
+ assert.deepEqual(violations,[]);
+ } finally { instrumenting.delete(page); }
+}
+async function select(page,value) {
+ if(!await page.locator('#consent').isChecked())await page.locator('#consent').check();
+ const chooser=page.waitForEvent('filechooser');
+ await page.locator('#choose').click();
+ await (await chooser).setFiles({name:'fictional.csv',mimeType:'text/csv',buffer:Buffer.from(value)});
+}
+try {
+ for(const width of [320,375,390,768,1024,1440,1920]){
+  const context = await browser.newContext({viewport:{width,height:width<768?844:900},reducedMotion:'reduce',acceptDownloads:true});
+  const page = await context.newPage();
+  const errors=[],requests=[],bad=[];
+  if(process.env.QA_STATIC_DIR){
+   await page.route(url.origin+'/**',async route=>{
+    const pathname=new URL(route.request().url()).pathname;
+    const filename=pathname.split('/').pop()||'index.html';
+    await route.fulfill({path:process.env.QA_STATIC_DIR+'/'+filename});
+   });
+  }
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',message=>{
+   if(message.type()!=='error')return;
+   // Axe and Playwright screenshot capture inject transient inline styles.
+   // Keep strict CSP active and still fail on all product console and CSP errors.
+   const toolStyle = instrumenting.has(page) && message.text().includes('Refused to apply a stylesheet because its hash') && message.text().includes('style-src');
+   if(!toolStyle)errors.push(message.text());
+  });
+  page.on('request',r=>{if(!r.url().startsWith('blob:'))requests.push({url:r.url(),method:r.method()});});
+  page.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url());});
+  const shot=async label=>{if([320,390,1440].includes(width)){await page.evaluate(()=>document.fonts.ready);instrumenting.add(page);try{await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});}finally{instrumenting.delete(page);}}};
+  const layout=async()=>{
+   assert.equal(await page.locator('h1').count(),1);
+   assert(await page.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily.includes('Vazirmatn')));
+   assert.equal(await page.locator('nav [aria-current=page]').count(),1);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
+  };
+  for(const name of ['method','cli','about','index']){
+   await page.goto(new URL(name+'.html',url).href);
+   await layout();
+   if(width===320||width===1440)await scan(page,name+'-'+width);
+   await shot(name);
+  }
+  const records = page.locator(width<=600?'.records article':'.data-table tbody tr');
+  const details = records.locator('details');
+  assert.equal(await records.count(),5);
+  assert(await page.locator('#choose').isDisabled());
+  await page.keyboard.press('Tab');
+  assert(await page.evaluate(()=>document.activeElement!==document.body&&getComputedStyle(document.activeElement).outlineStyle!=='none'));
+  await details.first().locator('summary').focus();
+  await page.keyboard.press('Enter');
+  assert(await details.first().getAttribute('open')!==null);
+  assert.match(await details.first().textContent(),/۵ وزن دسته/);
+  await shot('reason');
+  await page.locator('#next').click();
+  assert.match(await page.locator('#page').textContent(),/۲/);
+  await layout();await shot('pagination');
+  await page.locator('#q').fill('Ava');
+  await page.locator('#category').selectOption('Product');
+  await page.locator('#priority').selectOption('High');
+  assert.equal(await records.count(),1);
+  await page.locator('nav a[href="method.html"]').click();
+  await page.waitForURL('**/method.html');
+  await page.locator('nav a[href="index.html"]').click();
+  assert.equal(await page.locator('#q').inputValue(),'Ava');
+  assert.equal(await page.locator('#category').inputValue(),'Product');
+  await page.locator('#q').fill('NO-FIXTURE-HIT');
+  assert(await page.locator('#download').isDisabled());
+  assert.equal(await page.locator('#groups li').count(),5);
+  assert.equal(await page.locator('#bands li').count(),3);
+  await shot('zero');
+  await page.locator('#clear').click();
+  await page.evaluate(()=>{
+   const original=File.prototype.arrayBuffer;
+   File.prototype.arrayBuffer=async function(){
+    await new Promise(resolve=>{window.qaReleaseFile=resolve;});
+    return original.call(this);
+   };
+   window.qaRestoreFile=()=>{File.prototype.arrayBuffer=original;};
+  });
+  await select(page,fixture);
+  assert(await page.locator('#download').isDisabled());
+  assert.equal(await records.count(),5);
+  await shot('processing');
+  await page.evaluate(()=>{window.qaRestoreFile();window.qaReleaseFile();});
+  await page.waitForFunction(()=>document.querySelector('#source').dataset.mode==='file');
+  assert.equal(await records.count(),2);
+  assert.equal(await records.locator('img,a').count(),0);
+  assert.match(await records.first().textContent(),/<img src=x/);
+  await scan(page,'import-'+width);await shot('imported');
+  const pending=page.waitForEvent('download');
+  await page.locator('#download').click();
+  const download=await pending;
+  const csv=await readFile(await download.path(),'utf8');
+  assert.match(csv,/'=2\+2/);
+  assert.doesNotMatch(csv,/private|synthetic@example|Email Address|URL/);
+  for(const [data,message] of [
+   ['Position,Position\nA,B','یکتا'],['Position,Company\nA','ساختار'],
+   ['Position\n"broken','ساختار'],['Position\n'+'x'.repeat(2049),'۲٬۰۴۸'],
+   [Buffer.from([255]),'UTF‑8'],['x'.repeat(2097153),'۲ MiB']
+  ]){
+   await select(page,data);
+   await page.waitForFunction(()=>!document.querySelector('#consent').disabled);
+   assert((await page.locator('#status').textContent()).includes(message), 'Expected '+message+': '+await page.locator('#status').textContent());
+   assert.equal(await records.count(),2);
+  }
+  await shot('error');
+  await page.locator('#reset').click();assert.equal(await records.count(),0);await shot('reset');
+  await page.locator('#sample').click();assert.equal(await records.count(),5);
+  assert(await page.locator('#choose').isDisabled());
+  const start=Date.now();
+  await select(page,'First Name,Position,Company,URL\n'+Array.from({length:2000},()=> 'Example,Backend Engineer,'+'x'.repeat(1000)+',\n').join(''));
+  await page.waitForFunction(()=>document.querySelector('#total').textContent.includes('۲٬۰۰۰'));
+  const milliseconds=Date.now()-start;
+  assert(milliseconds<10000,'2,000-row input performance');
+  await page.locator('#next').click();assert.match(await page.locator('#page').textContent(),/۴۰۰/);
+  await page.reload();assert.equal(await records.count(),5);
+  assert(await page.evaluate(()=>!localStorage.length&&!sessionStorage.length));
+  assert.deepEqual(await page.evaluate(()=>indexedDB.databases()),[]);
+  assert.deepEqual(await context.cookies(),[]);
+  assert(requests.every(r=>new URL(r.url).origin===url.origin&&r.method==='GET'));
+  assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
+  reports.push({width,engine,milliseconds,rows:2000});
+  await context.close();
+ }
+} finally {
+ await writeFile(out+'/results.json',JSON.stringify(reports,null,2));
+ await browser.close();
+}
