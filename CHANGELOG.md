@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- Refine the Persian workspace and documentation across all four pages.
+- Visualize filtered category totals and review priorities, with text counts for every group.
+- Keep browser-local processing, CSV output, and review scoring unchanged.
+
 ## 1.2.0
 
 - Add the approved Persian Network Atlas workspace, accessible review cards and four-page documentation.

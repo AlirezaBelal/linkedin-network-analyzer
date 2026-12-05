@@ -5,6 +5,15 @@ const fa = n => new Intl.NumberFormat('fa-IR').format(n);
 const labels = {'HR / Recruiter':'منابع انسانی و جذب','AI / Data':'هوش مصنوعی و داده',Product:'محصول',Developer:'توسعه‌دهنده',Other:'سایر',High:'بالا',Medium:'متوسط',Low:'پایین'};
 const advice = {'Prioritize outreach':'بررسی برای تماس در اولویت باشد.','Explore collaboration':'زمینهٔ همکاری را بررسی کنید.','Keep warm':'ارتباط را حفظ کنید.','Review manually':'رکورد را دستی مرور کنید.'};
 const bands = ['High','Medium','Low'];
+const palette = {
+ 'HR / Recruiter':'#338be4','AI / Data':'#9468df',Product:'#19a86b',
+ Developer:'#f0ae35',Other:'#bac6d1',High:'#11856a',Medium:'#ce8a1b',Low:'#a3b2c0'
+};
+const tones = {
+ 'HR / Recruiter':'blue','AI / Data':'violet',Product:'green',Developer:'amber',
+ Other:'gray',High:'green',Medium:'amber',Low:'gray'
+};
+const svgNamespace = 'http://www.w3.org/2000/svg';
 const pageSize = 5;
 const demo = [
  ...sample,
@@ -25,7 +34,12 @@ function identity(row) {
  const name=el('strong'); name.append(el('bdi',[row['First Name'],row['Last Name']].filter(Boolean).join(' ')||'بدون نام'));
  return [name,textBidi(row.Position||'بدون عنوان','small'),textBidi(row.Company||'بدون شرکت','small')];
 }
-function score(row){return el('bdi',labels[row.priority]+' · '+fa(row.score)+' از ۸','badge');}
+function badge(key, text=labels[key]){
+ const node=el('bdi',text,'badge');
+ node.dataset.tone=tones[key];
+ return node;
+}
+function score(row){return badge(row.priority,labels[row.priority]+' · '+fa(row.score)+' از ۸');}
 function reason(row){
  const details=el('details');
  details.append(el('summary','دلیل و پیشنهاد'),el('p',fa(categoryPoints[row.category])+' وزن دسته + '+fa(row.completeness)+' فیلد تکمیل‌شده'),el('p',advice[row.recommendation]));
@@ -37,7 +51,7 @@ function cards(records){
  for(const row of records){
   const card=el('article',undefined,'record'), details=reason(row), summary=details.querySelector('summary');
   const top=el('div',undefined,'record-top');
-  top.append(el('span',labels[row.category]),score(row));
+  top.append(badge(row.category),score(row));
   summary.replaceChildren(...identity(row),top,el('small','دلیل و پیشنهاد'));
   card.append(details);list.append(card);
  }
@@ -47,31 +61,60 @@ function table(records){
  const table=el('table',undefined,'data-table');
  table.setAttribute('aria-label','جدول صف مرور');
  const header=table.createTHead().insertRow();
- for(const title of ['نام، عنوان و شرکت','دسته','اولویت مرور و دلیل']){
+ for(const title of ['ردیف','نام، عنوان و شرکت','دسته','اولویت مرور','دلیل و پیشنهاد']){
   const th=el('th',title);th.scope='col';header.append(th);
  }
  const body=table.createTBody();
- for(const row of records){
+ records.forEach((row,index)=>{
   const tr=body.insertRow();
-  tr.insertCell().append(...identity(row));tr.insertCell().textContent=labels[row.category];
-  tr.insertCell().append(score(row),reason(row));
- }
+  tr.insertCell().textContent=fa(page*pageSize+index+1);
+  tr.insertCell().append(...identity(row));
+  tr.insertCell().append(badge(row.category));
+  tr.insertCell().append(score(row));
+  tr.insertCell().append(reason(row));
+ });
  return table;
 }
-function chart(id, keys, field){
- ui(id).replaceChildren(...keys.map(k=>{
-  const count=visible.filter(row=>row[field]===k).length, percent=visible.length?Math.round(count*100/visible.length):0;
+function distribution(keys,field){
+ const counts=new Map(keys.map(key=>[key,0]));
+ for(const row of visible)counts.set(row[field],counts.get(row[field])+1);
+ return [...counts].map(([key,count])=>({
+  key,count,share:visible.length?count/visible.length:0
+ }));
+}
+function svg(tag,attributes){
+ const node=document.createElementNS(svgNamespace,tag);
+ for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+ return node;
+}
+function drawCategories(groups){
+ const ring=svg('svg',{viewBox:'0 0 100 100',focusable:'false'});
+ const circle={cx:50,cy:50,r:41,fill:'none','stroke-width':15};
+ ring.append(svg('circle',{...circle,stroke:'#e8edf2'}));
+ let offset=0;
+ ui('groups').replaceChildren(...groups.map(({key,count,share})=>{
+  if(count){
+   ring.append(svg('circle',{...circle,stroke:palette[key],pathLength:1,
+    'stroke-dasharray':share+' '+(1-share),'stroke-dashoffset':-offset,
+    transform:'rotate(-90 50 50)'}));
+   offset+=share;
+  }
+  const dot=svg('svg',{viewBox:'0 0 16 16','aria-hidden':'true'});
+  dot.append(svg('circle',{cx:8,cy:8,r:7,fill:palette[key]}));
+  const item=el('li');
+  item.append(dot,el('span',labels[key]),el('strong',fa(count)+' · '+fa(Math.round(share*100))+'٪'));
+  return item;
+ }));
+ ui('ring').replaceChildren(ring);
+}
+function drawBands(groups){
+ ui('bands').replaceChildren(...groups.map(({key,count,share})=>{
   const item=el('li'), label=el('div',undefined,'headline');
-  const track=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  const fill=document.createElementNS('http://www.w3.org/2000/svg','rect');
-  label.append(el('span',labels[k]),el('strong',fa(count)+' · '+fa(percent)+'٪'));
-  track.setAttribute('aria-hidden','true');
-  track.setAttribute('class','track');
-  track.setAttribute('viewBox','0 0 100 6');
-  track.setAttribute('preserveAspectRatio','none');
-  fill.setAttribute('height','6');
-  fill.setAttribute('width',String(percent));
-  track.append(fill);item.append(label,track);return item;
+  const track=svg('svg',{'aria-hidden':'true',class:'track',viewBox:'0 0 100 6',preserveAspectRatio:'none'});
+  track.append(svg('rect',{x:100-share*100,width:share*100,height:6,fill:palette[key]}));
+  label.append(el('span',labels[key]),el('strong',fa(count)+' · '+fa(Math.round(share*100))+'٪'));
+  item.append(label,track);
+  return item;
  }));
 }
 function paint(){
@@ -81,14 +124,14 @@ function paint(){
  const records=visible.slice(page*pageSize,(page+1)*pageSize);
  ui('source').dataset.mode=mode;ui('origin').textContent=mode==='sample'?'نمونهٔ ساختگی':mode==='file'?'فایل محلی: '+name:'بدون داده';
  ui('origin').dir='auto';ui('total').textContent=fa(visible.length)+' از '+fa(rows.length)+' رکورد';
- ui('metric').textContent=fa(visible.length)+' رکورد';
+ ui('metric').replaceChildren(el('strong',fa(visible.length)),el('span','رکورد'));
  ui('choose').disabled=busy||!ui('consent').checked;ui('consent').disabled=busy;ui('sample').disabled=busy||mode==='sample';
  ui('reset').disabled=busy||(mode==='empty'&&!ui('q').value&&ui('category').value==='all'&&ui('priority').value==='all');
  ui('download').disabled=busy||!records.length;
  ui('pager').hidden=!pages;ui('prev').disabled=page===0;ui('next').disabled=page>=pages-1;
  ui('page').textContent=pages?'صفحهٔ '+fa(page+1)+' از '+fa(pages):'';
  ui('results').replaceChildren(...(records.length?[table(records),cards(records)]:[el('p',mode==='empty'?'فایل CSV را انتخاب کنید یا نمونهٔ ساختگی را برگردانید.':'نتیجه‌ای با این فیلترها پیدا نشد. فیلترها را تغییر دهید یا پاک کنید.','empty')]));
- chart('groups',categories,'category');chart('bands',bands,'priority');
+ drawCategories(distribution(categories,'category'));drawBands(distribution(bands,'priority'));
 }
 function resetFilters(){ui('q').value='';ui('category').value=ui('priority').value='all';page=0;}
 ui('consent').onchange=()=>{ui('choose').disabled=!ui('consent').checked;};
