@@ -1,6 +1,6 @@
 # LinkedIn Network Analyzer
 
-[![CI](https://github.com/AlirezaBelal/linkedin-network-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/AlirezaBelal/linkedin-network-analyzer/actions/workflows/ci.yml)
+[![CI](https://github.com/AlirezaBelal/network-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/AlirezaBelal/network-atlas/actions/workflows/ci.yml)
 
 > A privacy-aware Python CLI for turning a LinkedIn connections export into a reviewable network map with role categories, explainable recommendations, deterministic priority scores, and visual reports.
 
@@ -184,8 +184,8 @@ The unsafe historical browser-based connection-removal script is **removed from 
 Requires **Python 3.10+**.
 
 ```bash
-git clone https://github.com/AlirezaBelal/linkedin-network-analyzer.git
-cd linkedin-network-analyzer
+git clone https://github.com/AlirezaBelal/network-atlas.git
+cd network-atlas
 python -m venv .venv
 ```
 
@@ -324,7 +324,7 @@ For broader project context and other product/data work, see **[alirezabelal.git
 
 ## Live browser demo
 
-[Open the GitHub Pages demo](https://alirezabelal.github.io/linkedin-network-analyzer/)
+[Open the GitHub Pages demo](https://alirezabelal.github.io/network-atlas/)
 
 Network Atlas starts with a fictional dataset covering all five role categories. After explicit consent, an authorized UTF-8 CSV can be analyzed entirely in your browser tab. No upload, server processing, telemetry, persistence, account login, or profile URL fetching is implemented.
 
