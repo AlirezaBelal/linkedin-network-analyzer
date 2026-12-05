@@ -91,6 +91,7 @@ try {
   assert.match(await readFile(await (await sampleExport).path(),'utf8'),/نمونه ۱/);
   await page.locator('nav a[href="method.html"]').click();
   await page.waitForURL('**/method.html');
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),'https://alirezabelal.ir/network-atlas/method.html');
   await page.locator('nav a[href="index.html"]').click();
   assert.equal(await page.locator('#q').inputValue(),'نمونه ۱');
   assert.equal(await page.locator('#category').inputValue(),'Product');
