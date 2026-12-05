@@ -68,7 +68,10 @@ function table(records){
  records.forEach((row,index)=>{
   const tr=body.insertRow();
   tr.insertCell().textContent=fa(page*pageSize+index+1);
-  tr.insertCell().append(...identity(row));
+  const [name,title,company]=identity(row);
+  const subtitle=el('small');
+  subtitle.append(title.firstElementChild,document.createTextNode(' · '),company.firstElementChild);
+  tr.insertCell().append(name,subtitle);
   tr.insertCell().append(badge(row.category));
   tr.insertCell().append(score(row));
   tr.insertCell().append(reason(row));
@@ -102,7 +105,7 @@ function drawCategories(groups){
   const dot=svg('svg',{viewBox:'0 0 16 16','aria-hidden':'true'});
   dot.append(svg('circle',{cx:8,cy:8,r:7,fill:palette[key]}));
   const item=el('li');
-  item.append(dot,el('span',labels[key]),el('strong',fa(count)+' · '+fa(Math.round(share*100))+'٪'));
+  item.append(dot,el('span',labels[key]),el('strong',fa(count)+' ('+fa(Math.round(share*100))+'٪)'));
   return item;
  }));
  ui('ring').replaceChildren(ring);
@@ -112,7 +115,7 @@ function drawBands(groups){
   const item=el('li'), label=el('div',undefined,'headline');
   const track=svg('svg',{'aria-hidden':'true',class:'track',viewBox:'0 0 100 6',preserveAspectRatio:'none'});
   track.append(svg('rect',{x:100-share*100,width:share*100,height:6,fill:palette[key]}));
-  label.append(el('span',labels[key]),el('strong',fa(count)+' · '+fa(Math.round(share*100))+'٪'));
+  label.append(el('span',labels[key]),el('strong',fa(Math.round(share*100))+'٪ ('+fa(count)+' رکورد)'));
   item.append(label,track);
   return item;
  }));
