@@ -6,7 +6,7 @@ Review a LinkedIn connections export locally and turn it into a queue you can se
 
 ## Browser
 
-1. Try the 12 fictional records, or authorize local processing and select your LinkedIn connections CSV.
+1. Try the three fictional records, or authorize local processing and select your LinkedIn connections CSV.
 2. Filter by name, title, company, category or priority. Open a row to see the reason and recommendation.
 3. Download all filtered results as CSV, or clear the current tab.
 
