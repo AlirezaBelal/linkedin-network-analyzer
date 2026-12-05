@@ -15,13 +15,8 @@ const tones = {
 };
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const pageSize = 5;
-const demo = [
- ...sample,
- ...Array.from({length:7},(_,i)=>({'First Name':'رکورد نمایشی '+fa(i+1),'Last Name':'شبکه‌نما','Position':['Product Manager','Backend Engineer','Data Analyst','Recruiter','Research Fellow'][i%5],Company:i===0?'مرکز ساختگی پژوهش و توسعهٔ نوآوری‌های زیرساختی و محصولات نرم‌افزاری':'گروه آزمایشی اطلس',URL:i===0?'https://example.invalid/fixture':''}))
-];
-demo[5].Position='Product Manager for Distributed Research Systems and Community Infrastructure';
 let operation=0;
-let rows=analyze(demo), mode='sample', name='', page=0, busy=false, visible=[];
+let rows=analyze(sample), mode='sample', name='', page=0, busy=false, visible=[];
 const state = (message,error=false) => {ui('status').textContent=message;ui('status').dataset.error=error;};
 function el(tag, content, cls) { const n=document.createElement(tag); if(content!==undefined)n.textContent=content; if(cls)n.className=cls; return n; }
 function options(id, values, all) {
@@ -158,7 +153,7 @@ ui('file').onchange=async()=>{
   state((messages[err]||format)+(mode==='empty'?' داده‌ای برای دانلود وجود ندارد.':' داده و فیلترهای قبلی حفظ شدند؛ دانلود برای نتایج موجود دوباره در دسترس است.'),true);
  }finally {if(token===operation){busy=false;ui('file').value='';paint();(ui('choose').disabled?ui('consent'):ui('choose')).focus();}}
 };
-ui('sample').onclick=()=>{rows=analyze(demo);mode='sample';name='';ui('consent').checked=false;resetFilters();state('نمونهٔ ساختگی باز شد. اگر فایل محلی فعال بود، از فضای مرور کنار گذاشته شد.');paint();(ui('choose').disabled?ui('consent'):ui('choose')).focus();};
+ui('sample').onclick=()=>{rows=analyze(sample);mode='sample';name='';ui('consent').checked=false;resetFilters();state('نمونهٔ ساختگی باز شد. اگر فایل محلی فعال بود، از فضای مرور کنار گذاشته شد.');paint();(ui('choose').disabled?ui('consent'):ui('choose')).focus();};
 ui('reset').onclick=()=>{rows=[];mode='empty';name='';ui('consent').checked=false;resetFilters();state('داده و فیلترهای این تب پاک شدند. فایل منبع و دانلودهای روی دستگاه باقی می‌مانند.');paint();(ui('choose').disabled?ui('consent'):ui('choose')).focus();};
 ui('clear').onclick=()=>{resetFilters();paint();ui('q').focus();};
 for(const id of ['q','category','priority'])ui(id).addEventListener('input',()=>{page=0;paint();});

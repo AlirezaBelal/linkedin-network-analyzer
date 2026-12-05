@@ -4,7 +4,11 @@ const categories=['HR / Recruiter','AI / Data','Product','Developer','Other'];
 const categoryPoints={Product:5,Developer:4,'AI / Data':4,'HR / Recruiter':3,Other:1};
 const recommendations={Product:'Prioritize outreach','AI / Data':'Prioritize outreach',Developer:'Explore collaboration','HR / Recruiter':'Keep warm',Other:'Review manually'};
 const rules=[['HR / Recruiter',['hr','recruiter','talent','people','human resources']],['AI / Data',['machine learning','deep learning','data scientist','data analyst','data engineer','ai engineer','ml engineer','artificial intelligence']],['Product',['product manager','head of product','product owner','product lead','product']],['Developer',['developer','engineer','cto','backend','frontend','fullstack','full stack','software','programmer']]];
-const sample=[['Ava','Senior Product Manager','Example Labs','ava'],['Noah','Machine Learning Engineer','Example AI',''],['Mina','Technical Recruiter','Example Talent','mina'],['Omid','Backend Software Engineer','Example Systems','omid'],['Sara','Community Founder','Example Studio','']].map(([name,Position,Company,url])=>({'First Name':name,'Last Name':'Example',Position,Company,URL:url?'https://example.invalid/'+url:''}));
+const sample=[
+ {'First Name':'نمونه ۱','Last Name':'',Position:'Senior Product Manager',Company:'',URL:''},
+ {'First Name':'نمونه ۲','Last Name':'',Position:'Machine Learning Engineer',Company:'',URL:''},
+ {'First Name':'نمونه ۳','Last Name':'',Position:'Technical Recruiter',Company:'',URL:''}
+];
 const pythonWhitespace=/[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/gu;
 const pythonTrim=new RegExp('^'+pythonWhitespace.source+'|'+pythonWhitespace.source+'$','gu');
 function trimValue(value){return String(value??'').replace(pythonTrim,'');}
