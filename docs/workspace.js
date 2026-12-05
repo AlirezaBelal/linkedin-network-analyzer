@@ -61,9 +61,17 @@ function table(records){
 function chart(id, keys, field){
  ui(id).replaceChildren(...keys.map(k=>{
   const count=visible.filter(row=>row[field]===k).length, percent=visible.length?Math.round(count*100/visible.length):0;
-  const item=el('li'), label=el('div',undefined,'headline'), track=el('span',undefined,'track'), fill=el('span');
+  const item=el('li'), label=el('div',undefined,'headline');
+  const track=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const fill=document.createElementNS('http://www.w3.org/2000/svg','rect');
   label.append(el('span',labels[k]),el('strong',fa(count)+' · '+fa(percent)+'٪'));
-  track.setAttribute('aria-hidden','true');fill.style.width=percent+'%';track.append(fill);item.append(label,track);return item;
+  track.setAttribute('aria-hidden','true');
+  track.setAttribute('class','track');
+  track.setAttribute('viewBox','0 0 100 6');
+  track.setAttribute('preserveAspectRatio','none');
+  fill.setAttribute('height','6');
+  fill.setAttribute('width',String(percent));
+  track.append(fill);item.append(label,track);return item;
  }));
 }
 function paint(){
