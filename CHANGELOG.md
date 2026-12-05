@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- Add the approved Persian Network Atlas workspace, accessible review cards and four-page documentation.
+- Keep CSV processing, ranking and filtered export in the browser; preserve the Python CLI contracts.
+- Remove the retired hosted preview and publishing workflow. GitHub Pages remains the static host.
+
 ## 1.1.1 - 2026-11-06
 
 - Align browser title/completeness whitespace with Python, including NEL/control separators and in-field BOM; expand deterministic parity to 288 cases.

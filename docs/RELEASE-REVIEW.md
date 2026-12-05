@@ -1,7 +1,7 @@
 # Network Atlas 1.1 release review
 
 ## Initial audit
-The 1.0.1 CLI already supplied bounded local CSV processing, human-review recommendations, deterministic scoring, two Excel workbooks and six reports. Pages exposed five fictional records only. PRs 4–6 deliberately removed shared hosted contact processing and destructive account automation; PRs 7–9 added an independently constrained static Pages explorer. This release preserves those historical Hugging Face decisions.
+The 1.0.1 CLI already supplied bounded local CSV processing, human-review recommendations, deterministic scoring, two Excel workbooks and six reports. Pages exposed five fictional records only. PRs 4–6 deliberately removed shared hosted contact processing and destructive account automation; PRs 7–9 added an independently constrained static Pages explorer. The release retained the safeguards introduced by those earlier decisions.
 
 Confirmed defects: substring rules matched Director (cto) and Production (product); pandas ingestion could silently reinterpret ragged rows; literal NA/NULL disappeared in later stages; reruns left obsolete category CSVs; output destinations could follow symlinks; the Matplotlib minimum predated the existing tick_labels API.
 
@@ -24,7 +24,7 @@ Python tests cover original CLI reports and protections plus CSV, stale-file, ov
 
 The browser workflow checks 320, 375, 390, 768, 1024, 1440 and 1920px; uses genuine file-chooser and download events with fictional CSVs; tests malformed files, injection text, clear/reset, filters and pagination; scans sample/imported states with axe; checks assets, overflow, keyboard focus, empty states, browser errors, storage and unexpected network requests. Master-only verification waits for the exact published static release, then repeats the matrix. Artifacts contain only synthetic data.
 
-CI retains Python 3.10–3.14, package installation, installed CLI smoke, all six charts, coverage, dependency auditing and historical hosted-demo tests. No Hugging Face source/workflow changes or publication are included.
+CI retains Python 3.10–3.14, package installation, installed CLI smoke, all six charts, coverage, dependency auditing and browser privacy tests. Publication uses the existing GitHub Pages workflow.
 
 
 Formula-like CLI Excel column headers are quoted as text as of 1.1.1, alongside cell values. If quoting would produce duplicate headers, workbook creation rejects the ambiguity; rename those source columns and rerun. Standard schemas and raw CLI CSV values/headers are unchanged.

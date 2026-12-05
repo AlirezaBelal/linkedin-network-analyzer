@@ -171,14 +171,10 @@ The Excel outputs preserve the export columns and add analysis fields such as `C
 │       └── visualize_priority.py
 ├── tests/
 │   ├── test_analysis.py
-│   ├── test_processing_safety.py
-│   └── test_space_safety.py
-├── hf-space/
-│   ├── README.md
-│   └── index.html
+│   └── test_processing_safety.py
 └── .github/workflows/
     ├── ci.yml
-    └── sync-huggingface.yml
+    └── pages.yml
 ```
 
 The unsafe historical browser-based connection-removal script is **removed from the current source tree**. It may remain in past Git revisions. This repository performs local analysis only and provides no supported account-management integration.
@@ -249,9 +245,7 @@ linkedin-network-analyzer --input data/Connections.csv --step prioritize
 
 ## Public demo and deployment safeguards
 
-The public Hugging Face Space source is now **Static HTML/CSS with fictional records only**: no CSV upload, editable contact table, JavaScript, Python backend, Gradio or generated download. Earlier versions accepted contact exports and used a shared temporary download path. The owner-approved [publication on 2026-10-25](https://github.com/AlirezaBelal/linkedin-network-analyzer/actions/runs/40231390292) replaced the current Space tree with the static preview and removed `app.py` and `requirements.txt`. The public Space API was rechecked on 2026-10-26: `sdk: static`, runtime `RUNNING`, no GPU hardware requested. **Current-tree replacement does not prove deletion of historical uploads, caches, logs or Git revisions.** Each future publication still requires separate owner approval.
-
-Hugging Face publication is **manual-only**, restricted to `master` and explicit owner approval. GitHub PRs and pushes cannot publish new hosted code. Do not upload real contacts to an unverified hosted service.
+The current public demo is served as static files on GitHub Pages. Contact files are processed inside the browser tab. The former hosted contact processor was retired. The status of any historical uploads, outputs, temporary files, logs, caches and backups is tracked separately.
 
 ## Tests
 
@@ -332,7 +326,7 @@ For broader project context and other product/data work, see **[alirezabelal.git
 
 [Open the GitHub Pages demo](https://alirezabelal.github.io/linkedin-network-analyzer/)
 
-Network Atlas starts with five fictional records. After explicit consent, an authorized UTF-8 CSV can be analyzed entirely in your browser tab. No upload, server processing, telemetry, persistence, account login, or profile URL fetching is implemented. This separate GitHub Pages capability does not change the static, synthetic-only Hugging Face Space.
+Network Atlas starts with a fictional dataset covering all five role categories. After explicit consent, an authorized UTF-8 CSV can be analyzed entirely in your browser tab. No upload, server processing, telemetry, persistence, account login, or profile URL fetching is implemented.
 
 Browser limits: **2 MiB, 2,000 records, 32 columns, 2,048 characters per field**. Input requires unique non-empty headers and a case-sensitive Position column. A header in the first 12 physical lines supports preambles. Quoted values, escaped quotes and multiline fields are supported; line endings normalize to LF. Invalid UTF-8, malformed quoting, ragged rows, NULs and empty datasets fail closed. Browser quoting is stricter than Python for unquoted quote characters.
 
