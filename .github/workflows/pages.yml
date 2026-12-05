@@ -24,6 +24,7 @@ jobs:
           test -f docs/index.html
           test -f docs/app.js
           test -f docs/style.css
+          test -f docs/network-hero.svg
           for page in index method cli about; do
             test -f "docs/$page.html"
             grep -q "connect-src 'none'" "docs/$page.html"

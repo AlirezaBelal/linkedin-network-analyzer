@@ -73,6 +73,11 @@ try {
   assert(await details.first().getAttribute('open')!==null);
   assert.match(await details.first().textContent(),/۵ وزن دسته/);
   await shot('reason');
+  assert.equal(await page.locator('#metric strong').textContent(),'۱۲');
+  assert.equal(await page.locator('#ring circle').count(),6);
+  assert.equal(await page.locator('#groups li strong').count(),5);
+  assert(await page.locator('#download').isEnabled());
+  if(width>600)assert.equal(await records.first().locator('td').first().textContent(),'۱');
   await page.locator('#next').click();
   assert.match(await page.locator('#page').textContent(),/۲/);
   await layout();await shot('pagination');
@@ -80,6 +85,12 @@ try {
   await page.locator('#category').selectOption('Product');
   await page.locator('#priority').selectOption('High');
   assert.equal(await records.count(),1);
+  assert.equal(await page.locator('#metric strong').textContent(),'۱');
+  assert.equal(await page.locator('#ring circle').count(),2);
+  assert.match(await page.locator('#groups li').filter({hasText:'محصول'}).textContent(),/۱۰۰٪/);
+  const sampleExport=page.waitForEvent('download');
+  await page.locator('#download').click();
+  assert.match(await readFile(await (await sampleExport).path(),'utf8'),/Ava/);
   await page.locator('nav a[href="method.html"]').click();
   await page.waitForURL('**/method.html');
   await page.locator('nav a[href="index.html"]').click();
@@ -89,6 +100,8 @@ try {
   assert(await page.locator('#download').isDisabled());
   assert.equal(await page.locator('#groups li').count(),5);
   assert.equal(await page.locator('#bands li').count(),3);
+  assert.equal(await page.locator('#metric strong').textContent(),'۰');
+  assert.equal(await page.locator('#ring circle').count(),1);
   await shot('zero');
   await page.locator('#clear').click();
   await page.evaluate(()=>{

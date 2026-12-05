@@ -46,7 +46,7 @@ jobs:
           export PRODUCT_URL="https://${owner,,}.github.io/$repo/"
           node --input-type=module <<'JS'
           import {readFile} from 'node:fs/promises';
-          const paths=['index.html','method.html','cli.html','about.html','app.js','workspace.js','copy.js','style.css','favicon.svg','Vazirmatn.woff2','OFL.txt'];
+          const paths=['index.html','method.html','cli.html','about.html','app.js','workspace.js','copy.js','style.css','favicon.svg','network-hero.svg','Vazirmatn.woff2','OFL.txt'];
           const expected=await Promise.all(paths.map(p=>readFile('docs/'+p)));
           let ready=false;
           for(let i=0;i<120;i++){

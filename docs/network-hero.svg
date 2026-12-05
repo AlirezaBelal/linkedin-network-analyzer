@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="112" viewBox="0 0 320 112">
+  <path d="M22 64C24 29 60 17 96 24c51 11 77-50 128-17 20 13 16 39 36 53 24 16 44 14 48 31 5 18-68 20-97 20H80c-38 0-60-14-58-47Z" fill="#e1f4ef"/>
+  <path d="m122 24 49 37 63-23m-63 23-98 9m98-9 103 29M122 24 73 70" fill="none" stroke="#a9d8d9" stroke-width="2"/>
+  <defs><g id="person"><circle cy="-4" r="4" fill="#f3fffd"/><path d="M-8 9v-2a8 7 0 0 1 16 0v2Z" fill="#f3fffd"/></g></defs>
+  <g transform="translate(122 24)"><circle r="16" fill="#75adbe"/><use href="#person"/></g>
+  <g transform="translate(73 70)"><circle r="15" fill="#75adbe"/><use href="#person"/></g>
+  <g transform="translate(234 38)"><circle r="15" fill="#75adbe"/><use href="#person"/></g>
+  <g transform="translate(274 90)"><circle r="12" fill="#75adbe"/><use href="#person" transform="scale(.68)"/></g>
+  <g transform="translate(171 61)"><circle r="30" fill="#00886e"/><use href="#person" transform="scale(1.7)"/></g>
+</svg>
