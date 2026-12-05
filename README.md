@@ -312,7 +312,7 @@ These are explicit product boundaries rather than missing claims hidden behind t
 
 ## Release
 
-Current source release: **1.1.1** (Network Atlas local workspace and correctness hardening). Changes are documented in [CHANGELOG.md](CHANGELOG.md). This version describes repository source; publication has its own owner approval and verification boundary.
+Current source release: **1.2.0** (Network Atlas local workspace). Changes are documented in [CHANGELOG.md](CHANGELOG.md). This version describes repository source; publication has its own owner approval and verification boundary.
 
 ## License
 
