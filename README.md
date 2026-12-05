@@ -1,4 +1,4 @@
-# ![Network Atlas logo](docs/favicon.svg) Network Atlas | شبکه‌نما
+# <img src="docs/favicon.svg" alt="" width="40" height="40"> Network Atlas | شبکه‌نما
 
 Review a LinkedIn connections export locally and turn it into a queue you can search, filter and explain. Categories come from job titles. Review priority uses the category weight and three completeness fields. The score does not measure engagement or the strength of a relationship.
 
