@@ -182,6 +182,8 @@ async function showSection(path) {
  const current=document.querySelector('main');
  if(current!==main)current.replaceWith(main);
  document.title=title;
+ const canonical=document.querySelector('link[rel="canonical"]');
+ if(canonical)canonical.href=new URL(workspace?'./':path.split('/').pop(),canonical.href).href;
  document.querySelectorAll('nav a').forEach(a=>{
   const active=a.pathname===path||(workspace&&a.pathname.endsWith('/index.html'));
   if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
