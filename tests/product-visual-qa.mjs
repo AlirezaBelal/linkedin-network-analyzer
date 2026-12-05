@@ -11,15 +11,15 @@ const fixture = 'First Name,Last Name,Position,Company,URL,Email Address\n"<img 
 const reports = [];
 await mkdir(out,{recursive:true});
 const browser = await driver.launch({executablePath:process.env.QA_EXECUTABLE});
-const scanning = new WeakSet();
+const instrumenting = new WeakSet();
 async function scan(page,label) {
- scanning.add(page);
+ instrumenting.add(page);
  try {
  const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
  const violations = result.violations.map(({id,nodes})=>({id,targets:nodes.map(n=>n.target)}));
  await writeFile(out+'/'+label+'-accessibility.json',JSON.stringify(violations));
  assert.deepEqual(violations,[]);
- } finally { scanning.delete(page); }
+ } finally { instrumenting.delete(page); }
 }
 async function select(page,value) {
  if(!await page.locator('#consent').isChecked())await page.locator('#consent').check();
@@ -42,14 +42,14 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',message=>{
    if(message.type()!=='error')return;
-   // Axe injects temporary inline styles while measuring accessibility.
+   // Axe and Playwright screenshot capture inject transient inline styles.
    // Keep strict CSP active and still fail on all product console and CSP errors.
-   const axeStyle = scanning.has(page) && message.text().includes('Refused to apply a stylesheet because its hash') && message.text().includes('style-src');
-   if(!axeStyle)errors.push(message.text());
+   const toolStyle = instrumenting.has(page) && message.text().includes('Refused to apply a stylesheet because its hash') && message.text().includes('style-src');
+   if(!toolStyle)errors.push(message.text());
   });
   page.on('request',r=>{if(!r.url().startsWith('blob:'))requests.push({url:r.url(),method:r.method()});});
   page.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url());});
-  const shot=async label=>{if([320,390,1440].includes(width)){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});}};
+  const shot=async label=>{if([320,390,1440].includes(width)){await page.evaluate(()=>document.fonts.ready);instrumenting.add(page);try{await page.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});}finally{instrumenting.delete(page);}}};
   const layout=async()=>{
    assert.equal(await page.locator('h1').count(),1);
    assert(await page.locator('h1').evaluate(e=>getComputedStyle(e).fontFamily.includes('Vazirmatn')));
